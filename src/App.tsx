@@ -1,5 +1,6 @@
 import { useState, useEffect, ChangeEvent } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
+import { Analytics } from '@vercel/analytics/react';
 import { CHAPTERS } from './data/lore';
 import { soundscape } from './lib/audioEngine';
 import ChapterViewer from './components/ChapterViewer';
@@ -70,7 +71,9 @@ export default function App() {
   };
 
   return (
-    <div className="h-screen bg-[#050505] text-[#d4cfc4] flex flex-col justify-between overflow-hidden selection:bg-amber-500/20 selection:text-amber-300 font-serif select-text" id="app-root">
+    <>
+      <Analytics />
+      <div className="h-screen bg-[#050505] text-[#d4cfc4] flex flex-col justify-between overflow-hidden selection:bg-amber-500/20 selection:text-amber-300 font-serif select-text" id="app-root">
       
       {/* 1. ARCHIVAL HEADER AND COMPASS PROGRESS NAVIGATION */}
       <header className="border-b border-white/10 bg-[#0a0a0a] z-40 px-6 md:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-4" id="app-header">
@@ -259,5 +262,6 @@ export default function App() {
       </footer>
 
     </div>
+    </>
   );
 }
