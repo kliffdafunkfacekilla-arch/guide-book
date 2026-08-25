@@ -1,0 +1,6 @@
+{
+  "name": "Cosmology of Ostraka",
+  "description": "An immersive, audio-visual odyssey through the history, cosmology, and present-day factions of the solid globe of Ostraka.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
