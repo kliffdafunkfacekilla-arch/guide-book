@@ -2,7 +2,7 @@ import { useState, useRef } from 'react';
 import { Chapter } from '../types';
 import { useTTS } from '../hooks/useTTS';
 import ImmersiveFlowchart from './ImmersiveFlowchart';
-import { Volume2, Play, Pause, Square, Music, HelpCircle, MapPin, Calendar, Info, Sliders, VolumeX } from 'lucide-react';
+import { Volume2, Play, Pause, Square, Music, HelpCircle, MapPin, Calendar, Info, Sliders, VolumeX, Eye } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
 interface ChapterViewerProps {
@@ -34,6 +34,11 @@ const LORE_GLOSSARY: Record<string, string> = {
   "Law of the Chain": "The severe judicial code of the Scute Confederacy, sentencing state enemies to labor in deep mines where their liberty was forged."
 };
 
+const normalizeAssetUrl = (url: string | undefined) => {
+  if (!url) return '';
+  return url;
+};
+
 export default function ChapterViewer({
   chapter,
   ambientPlaying,
@@ -59,6 +64,83 @@ export default function ChapterViewer({
   const [activeRightTab, setActiveRightTab] = useState<'codex' | 'glossary'>('codex');
   const [showTTSPanel, setShowTTSPanel] = useState(false);
   const ttsRef = useRef<HTMLDivElement>(null);
+
+  // Persistent user reflection states for the interactive Archival Interrogations Q&A
+  const [reflections, setReflections] = useState<Record<string, string>>(() => {
+    try {
+      const saved = localStorage.getItem('ostraka_reflections');
+      return saved ? JSON.parse(saved) : {};
+    } catch {
+      return {};
+    }
+  });
+
+  const [stampedQuestions, setStampedQuestions] = useState<Record<string, boolean>>(() => {
+    try {
+      const saved = localStorage.getItem('ostraka_stamped_questions');
+      return saved ? JSON.parse(saved) : {};
+    } catch {
+      return {};
+    }
+  });
+
+  const handleSaveReflection = (qIdx: number, text: string) => {
+    const key = `${chapter.id}-${qIdx}`;
+    const newReflections = { ...reflections, [key]: text };
+    setReflections(newReflections);
+    localStorage.setItem('ostraka_reflections', JSON.stringify(newReflections));
+
+    // Mark as stamped (approved by Scribe!)
+    const newStamps = { ...stampedQuestions, [key]: true };
+    setStampedQuestions(newStamps);
+    localStorage.setItem('ostraka_stamped_questions', JSON.stringify(newStamps));
+  };
+
+  const renderInlineTable = (tableContent: string, idx: number) => {
+    const lines = tableContent.split('\n').filter(l => l.trim().length > 0);
+    if (lines.length === 0) return null;
+    const headers = lines[0].split('|').map(s => s.trim()).filter((s, i, a) => i > 0 && i < a.length - 1);
+    const rows = lines.slice(2).map(line => line.split('|').map(s => s.trim()).filter((s, i, a) => i > 0 && i < a.length - 1));
+
+    return (
+      <div className="overflow-x-auto my-6 border border-[#d5ccb6] rounded-sm bg-[#fafcf7]/40 shadow-inner" key={idx} id={`table-inline-${idx}`}>
+        <table className="w-full text-left font-serif text-sm border-collapse">
+          <thead>
+            <tr className="bg-[#ebdcb9]/30 border-b border-[#d5ccb6]">
+              {headers.map((h, i) => (
+                <th key={i} className="p-3 uppercase tracking-wider font-sans font-bold text-[#705030] border-r border-[#ebdcb9]/50 last:border-r-0 text-xs">
+                  {h}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[#ebdcb9]/35">
+            {rows.map((row, rowIdx) => (
+              <tr key={rowIdx} className="hover:bg-[#ebdcb9]/10 transition-colors odd:bg-[#faf8f2]/20">
+                {row.map((cell, cellIdx) => (
+                  <td key={cellIdx} className="p-3 text-[#362719] align-top border-r border-[#ebdcb9]/30 last:border-r-0 leading-relaxed text-xs md:text-sm">
+                    {renderParagraph(cell, idx * 100 + cellIdx)}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    );
+  };
+
+  const renderInlineFlowchart = (chartContent: string, idx: number) => {
+    return (
+      <div key={idx} className="my-6 bg-[#faf6ed]/50 border-2 border-[#d0c5ad]/70 rounded-sm p-4 relative overflow-hidden shadow-inner" id={`flowchart-inline-${idx}`}>
+        <div className="absolute top-0 left-0 w-1 h-full bg-[#8e7544]" />
+        <span className="block text-[10px] font-sans uppercase tracking-widest text-[#8e7544] mb-3 font-bold">
+          Core Structural Schematic Diagram
+        </span>
+        <ImmersiveFlowchart content={chartContent} />
+      </div>
+    );
+  };
 
   // Parse paragraphs and inject button triggers for lore definitions
   const renderParagraph = (text: string, pIdx: number) => {
@@ -130,24 +212,10 @@ Let us begin our guided tour of the core chronicle text now:`;
   const narrativeContent: { text: string; idx: number }[] = [];
   const extractedFlowcharts: { text: string; idx: number }[] = [];
   const extractedTables: { text: string; idx: number }[] = [];
-  const extractedInterrogations: { text: string; idx: number }[] = [];
-
-  let isInsideInterrogations = false;
 
   chapter.content.forEach((block, idx) => {
     const trimmed = block.trim();
     if (!trimmed) return;
-
-    if (trimmed.startsWith('### 👁️') || trimmed.includes('Archival Interrogations')) {
-      isInsideInterrogations = true;
-      extractedInterrogations.push({ text: block, idx });
-      return;
-    }
-
-    if (isInsideInterrogations) {
-      extractedInterrogations.push({ text: block, idx });
-      return;
-    }
 
     if (trimmed.startsWith('|')) {
       extractedTables.push({ text: block, idx });
@@ -185,7 +253,7 @@ Let us begin our guided tour of the core chronicle text now:`;
             {/* Banner Illustration */}
             <div className="w-full h-48 md:h-60 relative overflow-hidden shrink-0 border-b border-[#d5ccb6]">
               <img 
-                src={chapter.imgUrl} 
+                src={normalizeAssetUrl(chapter.imgUrl)} 
                 alt={chapter.title} 
                 className="w-full h-full object-cover select-none pointer-events-none"
                 referrerPolicy="no-referrer"
@@ -217,15 +285,27 @@ Let us begin our guided tour of the core chronicle text now:`;
                 <div className="space-y-4 font-serif" id="chronicle-blocks">
                   {(() => {
                     let renderedDropcap = false;
+                    let isInsideInterrogationsSection = false;
                     
-                    return narrativeContent.map(({ text: paragraphText, idx }) => {
-                      const cleanParagraphText = paragraphText.replace(/\[\d+(?:\s*,\s*\d+)*\]/g, '');
+                    return chapter.content.map((blockText, idx) => {
+                      const cleanParagraphText = blockText.replace(/\[\d+(?:\s*,\s*\d+)*\]/g, '');
                       const trimmed = cleanParagraphText.trim();
                       if (!trimmed) return null;
 
+                      // Check if we hit the interrogations section
+                      const isInterrogationsHeader = trimmed.startsWith('### 👁️') || trimmed.includes('Archival Interrogations');
+                      if (isInterrogationsHeader) {
+                        isInsideInterrogationsSection = true;
+                      }
+
+                      // Skip rendering interrogations here, they're grouped below
+                      if (isInsideInterrogationsSection) {
+                        return null;
+                      }
+
                       // 1. Horizontal Divider
                       if (trimmed === '---') {
-                        return <hr className="my-6 border-[#ebdcb9] border-t" key={idx} id={`block-hr-${idx}`} />;
+                        return <hr className="my-6 border-[#ebdcb9] border-t-2 border-dashed" key={idx} id={`block-hr-${idx}`} />;
                       }
 
                       // 2. Headings
@@ -262,7 +342,24 @@ Let us begin our guided tour of the core chronicle text now:`;
                         }
                       }
 
-                      // 3. Lists
+                      // 3. Tables
+                      if (trimmed.startsWith('|')) {
+                        return renderInlineTable(trimmed, idx);
+                      }
+
+                      // 4. Flowcharts / Diagrams
+                      if (
+                        trimmed.startsWith('[') || 
+                        trimmed.includes('│') || 
+                        trimmed.includes('▼') || 
+                        trimmed.includes('┌') || 
+                        (trimmed.includes('•') && trimmed.includes(' stasis')) || 
+                        (trimmed.includes('•') && trimmed.includes('becomes'))
+                      ) {
+                        return renderInlineFlowchart(trimmed, idx);
+                      }
+
+                      // 5. Lists
                       if (trimmed.startsWith('* ') || trimmed.startsWith('- ') || /^\d+\.\s+/.test(trimmed)) {
                         const isOrdered = /^\d+\.\s+/.test(trimmed);
                         const cleaned = trimmed.replace(/^(\*\s+|-\s+|\d+\.\s+)/, '');
@@ -279,7 +376,7 @@ Let us begin our guided tour of the core chronicle text now:`;
                         );
                       }
 
-                      // 4. Paragraph
+                      // 6. Normal Paragraph
                       const isActive = currentParagraphIndex === idx && isPlaying;
                       const shouldRenderDropcap = !renderedDropcap && /^[a-zA-Z]/.test(trimmed);
                       if (shouldRenderDropcap) {
@@ -319,6 +416,8 @@ Let us begin our guided tour of the core chronicle text now:`;
                     });
                   })()}
                 </div>
+
+
 
                 {/* Footnotes interactive indicator */}
                 <div className="mt-8 pt-4 border-t border-[#ebdcb9] flex items-center gap-2 text-[11px] text-[#7c6543] font-sans">

@@ -4,6 +4,7 @@ import { CHAPTERS } from './data/lore';
 import { soundscape } from './lib/audioEngine';
 import ChapterViewer from './components/ChapterViewer';
 import InteractiveMap from './components/InteractiveMap';
+import CodexViewer from './components/CodexViewer';
 import { 
   BookOpen, 
   Compass, 
@@ -20,17 +21,18 @@ import {
   Sliders, 
   X, 
   Headphones, 
-  VolumeX 
+  VolumeX,
+  Book
 } from 'lucide-react';
 
 export default function App() {
-  const [activePage, setActivePage] = useState<number>(1); // 1-9: Chapters, 10: Factions Map
+  const [activePage, setActivePage] = useState<number>(1); // 1-9: Chapters, 10: Factions Map, 11: Bestiary & Botanical Codex
   const [ambientPlaying, setAmbientPlaying] = useState<boolean>(true);
   const [ambientVolume, setAmbientVolume] = useState<number>(0.08);
 
   const [themeAudio] = useState(() => {
     // Beautiful local user ambient track
-    const audio = new Audio("/Whispers of Bramblekeep.mp3");
+    const audio = new Audio("Whispers of Bramblekeep.mp3");
     audio.loop = true;
     return audio;
   });
@@ -54,7 +56,7 @@ export default function App() {
   }, [ambientVolume, themeAudio]);
 
   const handleNextPage = () => {
-    if (activePage < 10) {
+    if (activePage < 11) {
       setActivePage(prev => prev + 1);
     }
   };
@@ -80,7 +82,7 @@ export default function App() {
             Cosmology of Ostraka
           </span>
           <h1 className="text-xl md:text-2xl font-light tracking-tight text-white font-serif">
-            {activePage <= 9 ? CHAPTERS[activePage - 1].title : "The Factions of Ostraka"}
+            {activePage <= 9 ? CHAPTERS[activePage - 1].title : activePage === 10 ? "The Factions of Ostraka" : "Imperial Field Codex"}
           </h1>
         </div>
 
@@ -155,6 +157,19 @@ export default function App() {
               <Compass className={`w-3.5 h-3.5 ${activePage === 10 ? 'text-indigo-400 animate-spin-slow' : 'text-white/60'}`} />
               <span>Map</span>
             </button>
+            <button
+              onClick={() => setActivePage(11)}
+              className={`px-3 py-1.5 rounded-md text-[11px] font-sans uppercase tracking-wider transition-all border flex items-center gap-1.5 ${
+                activePage === 11
+                  ? 'bg-amber-600/10 border-amber-500 text-amber-500 font-bold'
+                  : 'bg-white/5 border-white/10 text-white/60 hover:text-white hover:border-white/30'
+              }`}
+              id="tab-codex-page"
+              aria-current={activePage === 11 ? 'page' : undefined}
+            >
+              <Book className={`w-3.5 h-3.5 ${activePage === 11 ? 'text-amber-500' : 'text-white/60'}`} />
+              <span>Codex</span>
+            </button>
           </nav>
         </div>
       </header>
@@ -179,7 +194,7 @@ export default function App() {
                 onAmbientVolumeChange={setAmbientVolume}
               />
             </motion.div>
-          ) : (
+          ) : activePage === 10 ? (
             <motion.div
               key="interactive-map-page"
               initial={{ opacity: 0, scale: 0.98 }}
@@ -201,6 +216,17 @@ export default function App() {
                 <InteractiveMap />
               </div>
             </motion.div>
+          ) : (
+            <motion.div
+              key="codex-page"
+              initial={{ opacity: 0, scale: 0.98 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.98 }}
+              transition={{ duration: 0.5 }}
+              className="flex-1 flex flex-col overflow-hidden"
+            >
+              <CodexViewer />
+            </motion.div>
           )}
         </AnimatePresence>
       </main>
@@ -209,7 +235,7 @@ export default function App() {
       <footer className="h-20 bg-[#050505] border-t border-white/10 flex items-center justify-between px-6 md:px-8 shrink-0" id="app-footer">
         {/* Step progress dots/pills */}
         <div className="flex gap-2.5 h-1 items-center flex-1">
-          {Array.from({ length: 10 }).map((_, idx) => {
+          {Array.from({ length: 11 }).map((_, idx) => {
             const pageNum = idx + 1;
             const isCompletedOrActive = activePage >= pageNum;
             const isActive = activePage === pageNum;
@@ -224,7 +250,7 @@ export default function App() {
                       ? 'w-12 bg-white/40 hover:bg-white/60' 
                       : 'w-12 bg-white/10 hover:bg-white/20'
                 }`}
-                title={pageNum === 10 ? "Go to Geopolitical Map" : `Go to Page 0${pageNum}`}
+                title={pageNum === 11 ? "Go to Alchemical Codex" : pageNum === 10 ? "Go to Geopolitical Map" : `Go to Page 0${pageNum}`}
               />
             );
           })}
@@ -247,13 +273,13 @@ export default function App() {
 
           <button
             onClick={handleNextPage}
-            disabled={activePage === 10}
+            disabled={activePage === 11}
             className={`px-8 py-3 bg-amber-600 hover:bg-amber-500 text-black text-[11px] font-sans font-bold uppercase tracking-widest transition-all rounded-sm shadow-lg shadow-amber-500/10 ${
-              activePage === 10 ? 'opacity-30 cursor-not-allowed' : ''
+              activePage === 11 ? 'opacity-30 cursor-not-allowed' : ''
             }`}
             id="btn-next-page"
           >
-            {activePage === 9 ? 'The Great Map' : 'Next Sequence'}
+            {activePage === 9 ? 'The Great Map' : activePage === 10 ? 'Field Codex' : 'Next Sequence'}
           </button>
         </div>
       </footer>

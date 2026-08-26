@@ -1,6 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 
+const normalizeAssetUrl = (url: string | undefined) => {
+  if (!url) return '';
+  return url;
+};
+
 interface VisualizerProps {
   type: 'nebula' | 'spires' | 'sundering' | 'forest';
   customImgUrl?: string;
@@ -134,7 +139,7 @@ export default function InteractiveVisualizer({
         >
           {/* Panoramic Unsplash Artwork with Slow Ken Burns Float */}
           <motion.img
-            src={config.imgUrl}
+            src={normalizeAssetUrl(config.imgUrl)}
             alt={config.title}
             referrerPolicy="no-referrer"
             animate={{

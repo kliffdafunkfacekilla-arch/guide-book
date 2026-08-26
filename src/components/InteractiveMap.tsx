@@ -4,10 +4,16 @@ import { FACTIONS, MAP_EVENTS } from '../data/lore';
 import { Faction, MapEvent } from '../types';
 import { Shield, Sparkles, Flame, Eye, Landmark, Compass, Award, AlertTriangle, X, Radio, MapPin, Anchor } from 'lucide-react';
 
+const normalizeAssetUrl = (url: string | undefined) => {
+  if (!url) return '';
+  return url;
+};
+
 export default function InteractiveMap() {
   const [selectedFaction, setSelectedFaction] = useState<Faction | null>(null);
   const [hoveredNode, setHoveredNode] = useState<{ type: 'faction' | 'event'; id: string; name: string; desc: string } | null>(null);
   const [activeEventFilter, setActiveEventFilter] = useState<'all' | 'critical'>('all');
+  const [mapStyle, setMapStyle] = useState<'geopolitical' | 'visual' | 'cartography'>('geopolitical');
 
   const handleFactionClick = (faction: Faction) => {
     setSelectedFaction(faction);
@@ -103,6 +109,30 @@ export default function InteractiveMap() {
               Major Turmoils
             </button>
           </div>
+
+          <div className="flex flex-col gap-1 mt-1 pt-2 border-t border-[#8e7544]/20">
+            <span className="text-[9px] uppercase font-sans tracking-wider text-[#7c6543] font-bold">Cartography Style</span>
+            <div className="grid grid-cols-3 gap-1">
+              <button
+                onClick={() => setMapStyle('geopolitical')}
+                className={`text-[9px] uppercase font-sans tracking-wider py-1 px-1.5 transition-colors border rounded-sm font-bold text-center ${mapStyle === 'geopolitical' ? 'bg-[#8e7544] border-[#8e7544] text-white' : 'bg-[#faf7ee] border-[#cda851] text-[#7c6543] hover:bg-[#eddcb9]/25'}`}
+              >
+                Political
+              </button>
+              <button
+                onClick={() => setMapStyle('visual')}
+                className={`text-[9px] uppercase font-sans tracking-wider py-1 px-1.5 transition-colors border rounded-sm font-bold text-center ${mapStyle === 'visual' ? 'bg-[#8e7544] border-[#8e7544] text-white' : 'bg-[#faf7ee] border-[#cda851] text-[#7c6543] hover:bg-[#eddcb9]/25'}`}
+              >
+                Visual
+              </button>
+              <button
+                onClick={() => setMapStyle('cartography')}
+                className={`text-[9px] uppercase font-sans tracking-wider py-1 px-1.5 transition-colors border rounded-sm font-bold text-center ${mapStyle === 'cartography' ? 'bg-[#8e7544] border-[#8e7544] text-white' : 'bg-[#faf7ee] border-[#cda851] text-[#7c6543] hover:bg-[#eddcb9]/25'}`}
+              >
+                Vector
+              </button>
+            </div>
+          </div>
         </div>
 
         {/* Responsive Cartography Canvas */}
@@ -123,12 +153,36 @@ export default function InteractiveMap() {
             </pattern>
           </defs>
 
-          {/* Ocean Base with Waves */}
-          <rect width="1000" height="1000" fill="#efe8d1" />
-          <rect width="1000" height="1000" fill="url(#waves)" />
+          {/* Real High-Resolution Custom Map Backgrounds Provided by the User */}
+          {mapStyle === 'geopolitical' && (
+            <image 
+              href="/ostraka_map_geopolitical.jpeg" 
+              width="1000" 
+              height="1000" 
+              x="0" 
+              y="0" 
+            />
+          )}
+          {mapStyle === 'visual' && (
+            <image 
+              href="/ostraka_map_visual.jpeg" 
+              width="1000" 
+              height="1000" 
+              x="0" 
+              y="0" 
+            />
+          )}
 
-          {/* Antique Astrological Circles instead of technical coordinates */}
-          <g opacity="0.15" stroke="#7c6543" strokeWidth="0.5" fill="none">
+          {mapStyle === 'cartography' && (
+            <>
+              {/* Ocean Base with Waves */}
+              <rect width="1000" height="1000" fill="#efe8d1" />
+              <rect width="1000" height="1000" fill="url(#waves)" />
+            </>
+          )}
+
+          {/* Antique Astrological Circles on top of map images / vectors */}
+          <g opacity={mapStyle === 'cartography' ? "0.15" : "0.08"} stroke="#7c6543" strokeWidth="0.5" fill="none">
             <circle cx="500" cy="500" r="450" strokeDasharray="3,6" />
             <circle cx="500" cy="500" r="300" strokeDasharray="5,5" />
             <circle cx="500" cy="500" r="150" />
@@ -137,92 +191,95 @@ export default function InteractiveMap() {
           </g>
 
           {/* GEOGRAPHY LAYERS (Hand-tinted Watercolor Continent Polygons) */}
-          
-          {/* North-West Continent (Guirilla, Sylvania, Iron Caladran) */}
-          <g opacity="0.85">
-            <path
-              d="M 50,50 L 350,30 L 450,150 L 380,350 L 180,420 L 50,300 Z"
-              fill="#e6dbbc"
-              stroke="#baa37d"
-              strokeWidth="2.5"
-            />
-            <path
-              d="M 50,420 Q 180,430 200,550 T 150,750 T 50,600 Z"
-              fill="#e0d4b2"
-              stroke="#b59c73"
-              strokeWidth="2"
-            />
-          </g>
+          {mapStyle === 'cartography' && (
+            <>
+              {/* North-West Continent (Guirilla, Sylvania, Iron Caladran) */}
+              <g opacity="0.85">
+                <path
+                  d="M 50,50 L 350,30 L 450,150 L 380,350 L 180,420 L 50,300 Z"
+                  fill="#e6dbbc"
+                  stroke="#baa37d"
+                  strokeWidth="2.5"
+                />
+                <path
+                  d="M 50,420 Q 180,430 200,550 T 150,750 T 50,600 Z"
+                  fill="#e0d4b2"
+                  stroke="#b59c73"
+                  strokeWidth="2"
+                />
+              </g>
 
-          {/* Central Mainland (Reliance, Ursinean, Heartlands, Vaneer, Sumpkin) */}
-          <g opacity="0.9">
-            <path
-              d="M 280,220 C 450,160 550,250 500,450 T 450,780 T 250,650 Z"
-              fill="#ded3b2"
-              stroke="#baa37d"
-              strokeWidth="2.5"
-            />
-          </g>
+              {/* Central Mainland (Reliance, Ursinean, Heartlands, Vaneer, Sumpkin) */}
+              <g opacity="0.9">
+                <path
+                  d="M 280,220 C 450,160 550,250 500,450 T 450,780 T 250,650 Z"
+                  fill="#ded3b2"
+                  stroke="#baa37d"
+                  strokeWidth="2.5"
+                />
+              </g>
 
-          {/* Eastern Steppes & Spires (Eastern Hounds, Empire of Avian) */}
-          <g opacity="0.85">
-            <path
-              d="M 550,50 Q 820,60 880,180 T 680,380 T 500,220 Z"
-              fill="#e5dabb"
-              stroke="#baa37d"
-              strokeWidth="2.5"
-            />
-          </g>
+              {/* Eastern Steppes & Spires (Eastern Hounds, Empire of Avian) */}
+              <g opacity="0.85">
+                <path
+                  d="M 550,50 Q 820,60 880,180 T 680,380 T 500,220 Z"
+                  fill="#e5dabb"
+                  stroke="#baa37d"
+                  strokeWidth="2.5"
+                />
+              </g>
 
-          {/* Canopy & Canyons (Canopy, DuskHusk, Hivean, Flower Valley, RiverFolk) */}
-          <g opacity="0.88">
-            <path
-              d="M 720,220 Q 980,220 950,450 T 800,750 T 550,650 Z"
-              fill="#dfd0aa"
-              stroke="#bca984"
-              strokeWidth="2"
-            />
-          </g>
+              {/* Canopy & Canyons (Canopy, DuskHusk, Hivean, Flower Valley, RiverFolk) */}
+              <g opacity="0.88">
+                <path
+                  d="M 720,220 Q 980,220 950,450 T 800,750 T 550,650 Z"
+                  fill="#dfd0aa"
+                  stroke="#bca984"
+                  strokeWidth="2"
+                />
+              </g>
 
-          {/* Snail-Draught Red Stitched Trade Route */}
-          <g opacity="0.85">
-            <path
-              d="M 150,620 Q 280,730 450,660 T 570,770 T 750,660"
-              fill="none"
-              stroke="#a73a38"
-              strokeWidth="2.5"
-              strokeDasharray="5,7"
-            />
-            {/* Ink-drawn trade stops */}
-            <circle cx="150" cy="620" r="4" fill="#a73a38" stroke="#fcfaf2" strokeWidth="1" />
-            <circle cx="280" cy="730" r="4" fill="#a73a38" stroke="#fcfaf2" strokeWidth="1" />
-            <circle cx="450" cy="660" r="4" fill="#a73a38" stroke="#fcfaf2" strokeWidth="1" />
-            <circle cx="570" cy="770" r="4" fill="#a73a38" stroke="#fcfaf2" strokeWidth="1" />
-            <circle cx="750" cy="660" r="4" fill="#a73a38" stroke="#fcfaf2" strokeWidth="1" />
-            <text x="500" y="745" fill="#a73a38" fontSize="8" fontFamily="serif" letterSpacing="1" opacity="0.8" fontWeight="bold">SNAIL-ROUTE MARITIME HIGHWAY</text>
-          </g>
+              {/* Snail-Draught Red Stitched Trade Route */}
+              <g opacity="0.85">
+                <path
+                  d="M 150,620 Q 280,730 450,660 T 570,770 T 750,660"
+                  fill="none"
+                  stroke="#a73a38"
+                  strokeWidth="2.5"
+                  strokeDasharray="5,7"
+                />
+                {/* Ink-drawn trade stops */}
+                <circle cx="150" cy="620" r="4" fill="#a73a38" stroke="#fcfaf2" strokeWidth="1" />
+                <circle cx="280" cy="730" r="4" fill="#a73a38" stroke="#fcfaf2" strokeWidth="1" />
+                <circle cx="450" cy="660" r="4" fill="#a73a38" stroke="#fcfaf2" strokeWidth="1" />
+                <circle cx="570" cy="770" r="4" fill="#a73a38" stroke="#fcfaf2" strokeWidth="1" />
+                <circle cx="750" cy="660" r="4" fill="#a73a38" stroke="#fcfaf2" strokeWidth="1" />
+                <text x="500" y="745" fill="#a73a38" fontSize="8" fontFamily="serif" letterSpacing="1" opacity="0.8" fontWeight="bold">SNAIL-ROUTE MARITIME HIGHWAY</text>
+              </g>
 
-          {/* The Grind Canyons Scar in Southeast */}
-          <g opacity="0.75">
-            <path
-              d="M 780,500 L 920,550 L 940,650 L 820,700 L 760,600 Z"
-              fill="url(#abyssGrad)"
-              stroke="#7c5c43"
-              strokeWidth="2"
-            />
-            <text x="815" y="625" fill="#543825" fontSize="8" fontFamily="serif" letterSpacing="2" opacity="0.9" fontWeight="bold">THE GRIND CANYONS</text>
-          </g>
+              {/* The Grind Canyons Scar in Southeast */}
+              <g opacity="0.75">
+                <path
+                  d="M 780,500 L 920,550 L 940,650 L 820,700 L 760,600 Z"
+                  fill="url(#abyssGrad)"
+                  stroke="#7c5c43"
+                  strokeWidth="2"
+                />
+                <text x="815" y="625" fill="#543825" fontSize="8" fontFamily="serif" letterSpacing="2" opacity="0.9" fontWeight="bold">THE GRIND CANYONS</text>
+              </g>
 
-          {/* Southern Island - Devil's Island */}
-          <g opacity="0.85">
-            <path
-              d="M 200,900 Q 450,860 750,910 T 650,960 T 250,950 Z"
-              fill="#dacba2"
-              stroke="#b59e70"
-              strokeWidth="2"
-            />
-            <text x="410" y="945" fill="#8c3a38" fontSize="9" fontFamily="serif" letterSpacing="2" opacity="0.9" fontWeight="bold">THE GILDED LAGOON & ISLES</text>
-          </g>
+              {/* Southern Island - Devil's Island */}
+              <g opacity="0.85">
+                <path
+                  d="M 200,900 Q 450,860 750,910 T 650,960 T 250,950 Z"
+                  fill="#dacba2"
+                  stroke="#b59e70"
+                  strokeWidth="2"
+                />
+                <text x="410" y="945" fill="#8c3a38" fontSize="9" fontFamily="serif" letterSpacing="2" opacity="0.9" fontWeight="bold">THE GILDED LAGOON & ISLES</text>
+              </g>
+            </>
+          )}
 
           {/* Geographic Ink Text Labels */}
           <g opacity="0.7" fill="#5c4e3b" fontFamily="serif" fontStyle="italic" letterSpacing="3">
@@ -434,7 +491,7 @@ export default function InteractiveMap() {
               {/* Faction Concept Artwork */}
               <div className="w-full h-40 relative overflow-hidden rounded-sm border border-[#d5ccb6] group bg-[#f5f1e6]">
                 <img
-                  src={selectedFaction.imgUrl}
+                  src={normalizeAssetUrl(selectedFaction.imgUrl)}
                   alt={selectedFaction.name}
                   className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                   referrerPolicy="no-referrer"
